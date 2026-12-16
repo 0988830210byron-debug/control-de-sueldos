@@ -1,0 +1,21 @@
+CONTROL DE SUELDOS - PWA
+
+Archivos:
+- index.html: aplicación
+- manifest.webmanifest: configuración instalable
+- sw.js: caché para funcionamiento sin conexión
+- icons/: iconos de la aplicación
+
+IMPORTANTE:
+Para instalar como PWA en Android, publica TODOS estos archivos en un sitio HTTPS.
+No basta con abrir index.html desde Descargas: los navegadores no permiten instalar
+una PWA completa desde file://.
+
+Después de publicar:
+1. Abre la dirección HTTPS en Chrome Android.
+2. Abre el menú ⋮.
+3. Elige "Instalar aplicación" o "Añadir a pantalla de inicio".
+4. Confirma la instalación.
+
+Los datos de jornadas se guardan en el almacenamiento local del navegador/dispositivo.
+Exporta periódicamente el CSV desde la aplicación como respaldo.

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12233f">
+<title>Control de Sueldos</title>
+<style>
+:root{--navy:#12233f;--blue:#2563eb;--bg:#f3f6fb;--ink:#172033;--muted:#667085;--line:#e5eaf2;--green:#16834a;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#12233f,#1e477b);color:#fff;padding:24px 18px 28px;border-radius:0 0 22px 22px}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#d5e2f5;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px #1720330a}
+h2{font-size:16px;margin:0 0 13px}.sub{color:var(--muted);font-size:12px;margin-top:-7px;margin-bottom:13px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin-bottom:5px}
+input{width:100%;border:1px solid #d6deea;border-radius:10px;padding:11px 10px;font-size:16px;background:#fff;color:var(--ink)}
+input:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}
+.monthrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.workrow{display:grid;grid-template-columns:1fr 100px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.workrow:last-child{border-bottom:0}.workname{font-size:14px;font-weight:650}.rate{font-size:12px;color:var(--muted);margin-top:3px}
+.moneyrow{display:grid;grid-template-columns:1fr 130px;gap:10px;margin-top:12px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{padding:13px;border-radius:12px;background:#f4f7fc}.metric span{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:21px;margin-top:4px;overflow-wrap:anywhere}
+.metric.total{background:#eaf7ef}.metric.total strong{color:var(--green)}.metric.pending{background:#eaf1ff}.metric.pending strong{color:#1d4ed8}
+button{border:0;border-radius:11px;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:#fff;width:100%}.secondary{background:#edf2f8;color:#24334b}.danger{background:#fff0ef;color:var(--red)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.small{font-size:12px;color:var(--muted);line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:11px}
+.right{text-align:right}.historyitem{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.historyitem:last-child{border-bottom:0}.historyitem strong{font-size:14px}.historyitem small{display:block;color:var(--muted);margin-top:3px}
+.pill{font-size:11px;padding:4px 8px;border-radius:20px;background:#edf2f8;color:#34445d}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:8px 15px 25px}
+@media(min-width:600px){main{padding-top:22px}.summary{grid-template-columns:repeat(4,1fr)}}
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<header><h1>Control de Sueldos</h1><p>Jornadas acumuladas · anticipos · descuentos</p></header>
+<main>
+<section class="card">
+<h2>Período de trabajo</h2>
+<div class="monthrow">
+<div><label for="month">Mes</label><input id="month" type="month"></div>
+<div style="display:flex;align-items:end"><button class="secondary" id="loadBtn" style="width:100%">Cargar mes</button></div>
+</div>
+<p class="small" style="margin-bottom:0">Ingresa las cantidades acumuladas de cada categoría para el mes seleccionado.</p>
+</section>
+
+<section class="card">
+<h2>Jornadas acumuladas</h2>
+<div id="workFields"></div>
+</section>
+
+<section class="card">
+<h2>Anticipos y descuentos</h2>
+<div class="moneyrow">
+<div><label for="advances">Anticipos recibidos ($)</label><input id="advances" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
+<div><label for="discounts">Descuentos ($)</label><input id="discounts" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>Resumen del período</h2>
+<div class="summary">
+<div class="metric"><span>Sueldo bruto</span><strong id="gross">$0,00</strong></div>
+<div class="metric"><span>Anticipos</span><strong id="advanceTotal">$0,00</strong></div>
+<div class="metric"><span>Descuentos</span><strong id="discountTotal">$0,00</strong></div>
+<div class="metric pending"><span>Pendiente de pago</span><strong id="pending">$0,00</strong></div>
+</div>
+<p class="small" id="negativeNote" style="display:none;color:#b42318">Los anticipos y descuentos superan el sueldo bruto. Revisa los valores ingresados.</p>
+<div class="actions">
+<button class="primary" id="saveBtn">Guardar este mes</button>
+<button class="secondary" id="clearBtn">Limpiar formulario</button>
+</div>
+<p class="small" id="status" aria-live="polite" style="margin-bottom:0"></p>
+</section>
+
+<section class="card">
+<h2>Historial mensual</h2>
+<p class="sub">Selecciona un registro para cargarlo y modificarlo.</p>
+<div id="history"><p class="small">Todavía no hay meses guardados.</p></div>
+</section>
+
+<section class="card">
+<h2>Resumen anual</h2>
+<div class="monthrow">
+<div><label for="year">Año</label><input id="year" type="number" min="2000" max="2100" inputmode="numeric"></div>
+<div style="display:flex;align-items:end"><button class="secondary" id="yearBtn" style="width:100%">Ver resumen</button></div>
+</div>
+<div id="annual" style="margin-top:12px"><p class="small">Elige un año para consultar tus acumulados.</p></div>
+<div class="actions">
+<button class="secondary" id="csvBtn">Exportar Excel (CSV)</button>
+<button class="danger" id="deleteBtn">Borrar todos los datos</button>
+</div>
+<p class="small">El archivo CSV se puede abrir con Excel o Google Sheets.</p>
+</section>
+</main>
+<footer>Los datos se guardan en este navegador y dispositivo. Haz copias de respaldo periódicamente.</footer>
+<script>
+const rates = [
+ {key:'normal', name:'Días normales / barrenada', rate:38.46},
+ {key:'guardia', name:'Guardias de barrenada', rate:38.46},
+ {key:'mediaGuardia', name:'Medias guardias de barrenada', rate:19.23},
+ {key:'pala', name:'Días de pala', rate:23.00},
+ {key:'mediaPala', name:'Medios días de pala', rate:12.50}
+];
+const $ = id => document.getElementById(id);
+const money = n => new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(n);
+const storageKey='controlSueldosByron_v1';
+let records={};
+try { records=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}; } catch(e){records={};}
+const fields={};
+function buildFields(){
+ const host=$('workFields');
+ rates.forEach(r=>{
+  const row=document.createElement('div'); row.className='workrow';
+  const info=document.createElement('div');
+  const name=document.createElement('div');name.className='workname';name.textContent=r.name;
+  const rate=document.createElement('div');rate.className='rate';rate.textContent='Pago: '+money(r.rate)+' por unidad';
+  info.append(name,rate);
+  const input=document.createElement('input');input.type='number';input.min='0';input.step='0.5';input.inputMode='decimal';input.value='0';input.setAttribute('aria-label','Cantidad: '+r.name);
+  input.addEventListener('input',calculate);
+  fields[r.key]=input;row.append(info,input);host.append(row);
+ });
+}
+function num(input){const n=Number(String(input.value).replace(',','.'));return Number.isFinite(n)?n:NaN;}
+function calculate(){
+ let gross=0,valid=true;
+ rates.forEach(r=>{const q=num(fields[r.key]);if(!Number.isFinite(q)||q<0)valid=false;else gross+=q*r.rate;});
+ const adv=num($('advances')),disc=num($('discounts'));
+ if(!Number.isFinite(adv)||adv<0||!Number.isFinite(disc)||disc<0)valid=false;
+ if(!valid){$('gross').textContent='—';$('advanceTotal').textContent='—';$('discountTotal').textContent='—';$('pending').textContent='—';$('negativeNote').style.display='none';return null;}
+ const pending=gross-adv-disc;
+ $('gross').textContent=money(gross);$('advanceTotal').textContent=money(adv);$('discountTotal').textContent=money(disc);$('pending').textContent=money(pending);
+ $('negativeNote').style.display=pending<0?'block':'none';
+ return {gross,adv,disc,pending};
+}
+function getForm(){
+ const totals=calculate();if(!totals)throw new Error('Revisa las cantidades: deben ser números iguales o mayores que cero.');
+ const month=$('month').value;if(!month)throw new Error('Selecciona un mes.');
+ const quantities={};rates.forEach(r=>quantities[r.key]=num(fields[r.key]));
+ return {month,quantities,advances:totals.adv,discounts:totals.disc,updated:new Date().toISOString()};
+}
+function setForm(rec){
+ rates.forEach(r=>fields[r.key].value=rec?.quantities?.[r.key]??0);
+ $('advances').value=rec?.advances??0;$('discounts').value=rec?.discounts??0;calculate();
+}
+function persist(){localStorage.setItem(storageKey,JSON.stringify(records));}
+function loadMonth(){
+ const m=$('month').value;if(!m){alert('Selecciona un mes.');return;}
+ setForm(records[m]);$('status').textContent=records[m]?'Registro cargado.':'No hay registro guardado para este mes; puedes ingresar uno nuevo.';
+}
+function saveMonth(){
+ try{
+  const rec=getForm();records[rec.month]=rec;persist();renderHistory();renderAnnual();
+  $('status').textContent='Registro de '+rec.month+' guardado correctamente en este dispositivo.';
+ }catch(e){alert(e.message);}
+}
+function clearForm(){
+ setForm(null);$('status').textContent='Formulario limpio. Los registros guardados no se han borrado.';
+}
+function renderHistory(){
+ const host=$('history');const keys=Object.keys(records).sort().reverse();
+ host.innerHTML='';
+ if(!keys.length){host.innerHTML='<p class="small">Todavía no hay meses guardados.</p>';return;}
+ keys.forEach(m=>{
+  const rec=records[m];let gross=0;rates.forEach(r=>gross+=(Number(rec.quantities?.[r.key])||0)*r.rate);
+  const pending=gross-(Number(rec.advances)||0)-(Number(rec.discounts)||0);
+  const row=document.createElement('div');row.className='historyitem';
+  const left=document.createElement('div');const strong=document.createElement('strong');strong.textContent=m;
+  const small=document.createElement('small');small.textContent='Bruto '+money(gross)+' · Pendiente '+money(pending);left.append(strong,small);
+  const btn=document.createElement('button');btn.className='secondary';btn.textContent='Abrir';btn.addEventListener('click',()=>{$('month').value=m;setForm(rec);$('status').textContent='Registro cargado para '+m+'.';window.scrollTo({top:0,behavior:'smooth'});});
+  row.append(left,btn);host.append(row);
+ });
+}
+function renderAnnual(){
+ const year=String($('year').value||'');const matches=Object.keys(records).filter(m=>m.startsWith(year+'-')).sort();
+ const host=$('annual');host.innerHTML='';
+ if(!year||!matches.length){host.innerHTML='<p class="small">No hay registros guardados para este año.</p>';return;}
+ let gross=0,adv=0,disc=0,rows=[];
+ matches.forEach(m=>{const rec=records[m];let g=0;rates.forEach(r=>g+=(Number(rec.quantities?.[r.key])||0)*r.rate);const a=Number(rec.advances)||0,d=Number(rec.discounts)||0;gross+=g;adv+=a;disc+=d;rows.push({m,g,a,d,p:g-a-d});});
+ const table=document.createElement('table');table.innerHTML='<thead><tr><th>Mes</th><th class="right">Bruto</th><th class="right">Pendiente</th></tr></thead>';
+ const tbody=document.createElement('tbody');rows.forEach(x=>{const tr=document.createElement('tr');[x.m,money(x.g),money(x.p)].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i)td.className='right';tr.append(td);});tbody.append(tr);});table.append(tbody);host.append(table);
+ const p=document.createElement('p');p.innerHTML='<b>Total bruto:</b> '+money(gross)+'<br><b>Anticipos:</b> '+money(adv)+'<br><b>Descuentos:</b> '+money(disc)+'<br><b>Pendiente anual:</b> '+money(gross-adv-disc);p.style.lineHeight='1.8';p.style.fontSize='13px';host.append(p);
+}
+function exportCSV(){
+ const keys=Object.keys(records).sort();if(!keys.length){alert('No hay datos para exportar.');return;}
+ const head=['Mes',...rates.map(r=>r.name+' (cantidad)'),...rates.map(r=>r.name+' (subtotal)'), 'Sueldo bruto','Anticipos','Descuentos','Pendiente'];
+ const lines=[head];
+ keys.forEach(m=>{const rec=records[m];let gross=0;const qs=rates.map(r=>Number(rec.quantities?.[r.key])||0);const subs=rates.map((r,i)=>qs[i]*r.rate);gross=subs.reduce((a,b)=>a+b,0);const a=Number(rec.advances)||0,d=Number(rec.discounts)||0;lines.push([m,...qs,...subs.map(x=>x.toFixed(2)),gross.toFixed(2),a.toFixed(2),d.toFixed(2),(gross-a-d).toFixed(2)]);});
+ const csv='\uFEFF'+lines.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='control_sueldos.csv';a.click();URL.revokeObjectURL(url);
+}
+$('loadBtn').addEventListener('click',loadMonth);$('saveBtn').addEventListener('click',saveMonth);$('clearBtn').addEventListener('click',clearForm);
+$('yearBtn').addEventListener('click',renderAnnual);$('csvBtn').addEventListener('click',exportCSV);
+$('deleteBtn').addEventListener('click',()=>{if(confirm('¿Seguro que deseas borrar TODOS los registros guardados en este navegador? Esta acción no se puede deshacer.')){records={};persist();renderHistory();renderAnnual();$('status').textContent='Se borraron los registros de este dispositivo.';}});
+$('advances').addEventListener('input',calculate);$('discounts').addEventListener('input',calculate);
+buildFields();
+const now=new Date();const localMonth=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');$('month').value=localMonth;$('year').value=now.getFullYear();
+setForm(records[localMonth]);renderHistory();renderAnnual();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err =>
+      console.error('No se pudo registrar el modo sin conexión:', err)
+    );
+  });
+}
+</script>
+</body>
+</html>
